@@ -106,6 +106,9 @@ MODALIDADES_OFICIALES = [
 ]
 
 MODALIDADES = MODALIDADES_OFICIALES
+MAESTROS_MODALIDAD_REVALIDACION = "Revalidado"
+MAESTROS_INICIO_PERIODO = datetime(2026, 11, 30)
+MAESTROS_MODALIDADES_REPORTE = [*MODALIDADES_OFICIALES, MAESTROS_MODALIDAD_REVALIDACION]
 
 ALUMNOS_CURSO_OFICIAL = os.getenv("ALUMNOS_CURSO_OFICIAL", "CURSO DE ALUMNOS")
 ALUMNOS_CURSOS_OFICIALES = [ALUMNOS_CURSO_OFICIAL]
@@ -696,7 +699,15 @@ def read_maestros_horarios() -> list[dict[str, Any]]:
             fecha_raw = get_value(row, "fecha", "Fecha")
             hora_inicio_raw = get_value(row, "hora_inicio", "hora inicio", "Hora inicio", "inicio")
             hora_fin_raw = get_value(row, "hora_fin", "hora fin", "Hora fin", "fin")
-            fecha_dt = parse_date_value(fecha_raw)
+            # El calendario tiene fechas futuras deliberadas. No aplicar la
+            # heurística que intercambia día/mes en las fechas de asistencia.
+            fecha_dt = None
+            for formato in ("%d/%m/%Y", "%Y-%m-%d"):
+                try:
+                    fecha_dt = datetime.strptime(fecha_raw, formato)
+                    break
+                except ValueError:
+                    continue
             hora_inicio = parse_time_value(hora_inicio_raw)
             hora_fin = parse_time_value(hora_fin_raw)
 
@@ -2209,7 +2220,7 @@ def get_report_payload(
 ) -> dict[str, Any]:
     if REPORT_CACHE_ENABLED and not force_refresh:
         cached = read_report_cache(tipo)
-        if cached:
+        if cached and (tipo == "alumno" or cached.get("maestros_inicio_periodo") == MAESTROS_INICIO_PERIODO.date().isoformat()):
             cached = apply_report_update_timestamp(tipo, cached)
             return cached
 
@@ -2549,7 +2560,7 @@ def build_report(
     cursos_para_completitud: list[str] | None = None,
 ) -> dict[str, Any]:
     cursos_oficiales = cursos_oficiales or CURSOS_OFICIALES
-    modalidades = modalidades or MODALIDADES
+    modalidades = modalidades or (MODALIDADES if es_reporte_alumnos else MAESTROS_MODALIDADES_REPORTE)
     cursos_requeridos = cursos_requeridos or len(cursos_oficiales)
     cursos_para_completitud = cursos_para_completitud or cursos_oficiales[:cursos_requeridos]
     cursos_completitud_norm = {norm(curso) for curso in cursos_para_completitud if norm(curso)}
@@ -2584,6 +2595,12 @@ def build_report(
             "observacion": row.get("observacion", ""),
             "coincidencia": match_type,
         }
+
+        # Revalidación exclusivamente visual: no alterar las filas de origen.
+        if not es_reporte_alumnos:
+            fecha_capacitacion = parse_training_date_value(resolved["fecha_actualizacion"])
+            if fecha_capacitacion is not None and fecha_capacitacion < MAESTROS_INICIO_PERIODO:
+                resolved["modalidad"] = MAESTROS_MODALIDAD_REVALIDACION
 
         if match_type == "sin_coincidencia":
             registros_sin_coincidencia.append(resolved)
@@ -2630,7 +2647,10 @@ def build_report(
                 "materia_linea": bool(resolved.get("materia_linea")),
             }
 
-        es_revalidado = es_revalidacion_alumno(resolved) if es_reporte_alumnos else False
+        es_revalidado = (
+            es_revalidacion_alumno(resolved) if es_reporte_alumnos
+            else resolved["modalidad"] == MAESTROS_MODALIDAD_REVALIDACION
+        )
 
         personas[persona_key]["cursos"].append(
             {
@@ -2783,6 +2803,7 @@ def build_report(
         personas_pendientes = max(0, total_personas_reporte - alumnos_cumplidos_total)
 
     return {
+        **({} if es_reporte_alumnos else {"maestros_inicio_periodo": MAESTROS_INICIO_PERIODO.date().isoformat()}),
         "cursos_oficiales": cursos_oficiales,
         "modalidades": modalidades,
         "total_usuarios_esperados": total_usuarios_esperados,
