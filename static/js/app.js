@@ -587,6 +587,12 @@ function aplicarFiltrosAcademicos(filas) {
     });
 }
 
+function renderEstadoMaestro(estado) {
+    const clase = estado === "Revalidado" ? "neutral" : estado === "Completado" ? "success" : "warning";
+    const etiqueta = estado === "Completado" ? "Dato nuevo" : estado;
+    return `<span class="badge ${clase}">${escapeHtml(etiqueta)}</span>`;
+}
+
 function crearFila(maestro, curso) {
     const registro = getRegistroCursoMaestro(maestro, curso);
     const completado = Boolean(registro);
@@ -706,7 +712,7 @@ function renderModalidadContent() {
                                         <td class="col-division">${renderDivisionCell(fila.division)}</td>
                                         <td class="col-actualizacion">${fila.completado ? escapeHtml(fila.actualizacion) : `<span class="table-status pending">${escapeHtml(fila.actualizacion)}</span>`}</td>
                                         <td class="col-modalidad">${fila.completado ? escapeHtml(fila.modalidad) : `<span class="table-status pending">${escapeHtml(fila.modalidad)}</span>`}</td>
-                                        <td>${escapeHtml(fila.estado)}</td>
+                                        <td>${renderEstadoMaestro(fila.estado)}</td>
                                     </tr>
                                 `
                             )
@@ -856,7 +862,7 @@ function renderSearchResults() {
                                                 <td>${escapeHtml(curso.curso)}</td>
                                                 <td>${escapeHtml(curso.modalidad)}</td>
                                                 <td>${escapeHtml(formatFecha(curso.fecha_actualizacion))}</td>
-                                                <td>${curso.es_revalidacion ? "Revalidado" : "Completado"}</td>
+                                                <td>${renderEstadoMaestro(curso.es_revalidacion ? "Revalidado" : "Completado")}</td>
                                             </tr>
                                         `
                                     )
