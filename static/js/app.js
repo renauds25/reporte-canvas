@@ -600,6 +600,7 @@ function crearFila(maestro, curso) {
         division: registro?.division || maestro.division || "No disponible",
         actualizacion: completado ? formatFecha(fecha) : "Pendiente",
         modalidad: completado ? registro.modalidad : "Pendiente",
+        estado: completado ? (registro.es_revalidacion ? "Revalidado" : "Completado") : "Pendiente",
         completado,
         fecha_orden: parseFechaOrden(fecha),
     };
@@ -690,6 +691,7 @@ function renderModalidadContent() {
                             <th class="col-division">División</th>
                             <th class="col-actualizacion">Fecha</th>
                             <th class="col-modalidad">Modalidad</th>
+                            <th>Estado</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -704,6 +706,7 @@ function renderModalidadContent() {
                                         <td class="col-division">${renderDivisionCell(fila.division)}</td>
                                         <td class="col-actualizacion">${fila.completado ? escapeHtml(fila.actualizacion) : `<span class="table-status pending">${escapeHtml(fila.actualizacion)}</span>`}</td>
                                         <td class="col-modalidad">${fila.completado ? escapeHtml(fila.modalidad) : `<span class="table-status pending">${escapeHtml(fila.modalidad)}</span>`}</td>
+                                        <td>${escapeHtml(fila.estado)}</td>
                                     </tr>
                                 `
                             )
@@ -842,6 +845,7 @@ function renderSearchResults() {
                                     <th>Curso</th>
                                     <th>Modalidad</th>
                                     <th>Fecha</th>
+                                    <th>Estado</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -852,10 +856,11 @@ function renderSearchResults() {
                                                 <td>${escapeHtml(curso.curso)}</td>
                                                 <td>${escapeHtml(curso.modalidad)}</td>
                                                 <td>${escapeHtml(formatFecha(curso.fecha_actualizacion))}</td>
+                                                <td>${curso.es_revalidacion ? "Revalidado" : "Completado"}</td>
                                             </tr>
                                         `
                                     )
-                                    .join("") || `<tr><td colspan="3">Sin cursos registrados.</td></tr>`}
+                                    .join("") || `<tr><td colspan="4">Sin cursos registrados.</td></tr>`}
                             </tbody>
                         </table>
                     </div>

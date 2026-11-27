@@ -106,9 +106,8 @@ MODALIDADES_OFICIALES = [
 ]
 
 MODALIDADES = MODALIDADES_OFICIALES
-MAESTROS_MODALIDAD_REVALIDACION = "Revalidado"
 MAESTROS_INICIO_PERIODO = datetime(2026, 11, 30)
-MAESTROS_MODALIDADES_REPORTE = [*MODALIDADES_OFICIALES, MAESTROS_MODALIDAD_REVALIDACION]
+MAESTROS_VERSION_REPORTE = 2
 
 ALUMNOS_CURSO_OFICIAL = os.getenv("ALUMNOS_CURSO_OFICIAL", "CURSO DE ALUMNOS")
 ALUMNOS_CURSOS_OFICIALES = [ALUMNOS_CURSO_OFICIAL]
@@ -2220,7 +2219,10 @@ def get_report_payload(
 ) -> dict[str, Any]:
     if REPORT_CACHE_ENABLED and not force_refresh:
         cached = read_report_cache(tipo)
-        if cached and (tipo == "alumno" or cached.get("maestros_inicio_periodo") == MAESTROS_INICIO_PERIODO.date().isoformat()):
+        if cached and (tipo == "alumno" or (
+            cached.get("maestros_inicio_periodo") == MAESTROS_INICIO_PERIODO.date().isoformat()
+            and cached.get("maestros_version_reporte") == MAESTROS_VERSION_REPORTE
+        )):
             cached = apply_report_update_timestamp(tipo, cached)
             return cached
 
@@ -2560,7 +2562,7 @@ def build_report(
     cursos_para_completitud: list[str] | None = None,
 ) -> dict[str, Any]:
     cursos_oficiales = cursos_oficiales or CURSOS_OFICIALES
-    modalidades = modalidades or (MODALIDADES if es_reporte_alumnos else MAESTROS_MODALIDADES_REPORTE)
+    modalidades = modalidades or MODALIDADES
     cursos_requeridos = cursos_requeridos or len(cursos_oficiales)
     cursos_para_completitud = cursos_para_completitud or cursos_oficiales[:cursos_requeridos]
     cursos_completitud_norm = {norm(curso) for curso in cursos_para_completitud if norm(curso)}
@@ -2596,11 +2598,12 @@ def build_report(
             "coincidencia": match_type,
         }
 
-        # Revalidación exclusivamente visual: no alterar las filas de origen.
+        # La revalidación es independiente de la modalidad histórica.
         if not es_reporte_alumnos:
             fecha_capacitacion = parse_training_date_value(resolved["fecha_actualizacion"])
-            if fecha_capacitacion is not None and fecha_capacitacion < MAESTROS_INICIO_PERIODO:
-                resolved["modalidad"] = MAESTROS_MODALIDAD_REVALIDACION
+            resolved["es_revalidacion"] = bool(
+                fecha_capacitacion is not None and fecha_capacitacion < MAESTROS_INICIO_PERIODO
+            )
 
         if match_type == "sin_coincidencia":
             registros_sin_coincidencia.append(resolved)
@@ -2617,6 +2620,7 @@ def build_report(
             "origen": resolved.get("origen", ""),
             "observacion": resolved.get("observacion", ""),
             "coincidencia": match_type,
+            **({} if es_reporte_alumnos else {"es_revalidacion": resolved["es_revalidacion"]}),
             "ml": resolved.get("ml", "0"),
             "materia_linea": resolved.get("materia_linea", False),
         })
@@ -2649,7 +2653,7 @@ def build_report(
 
         es_revalidado = (
             es_revalidacion_alumno(resolved) if es_reporte_alumnos
-            else resolved["modalidad"] == MAESTROS_MODALIDAD_REVALIDACION
+            else resolved["es_revalidacion"]
         )
 
         personas[persona_key]["cursos"].append(
@@ -2803,7 +2807,10 @@ def build_report(
         personas_pendientes = max(0, total_personas_reporte - alumnos_cumplidos_total)
 
     return {
-        **({} if es_reporte_alumnos else {"maestros_inicio_periodo": MAESTROS_INICIO_PERIODO.date().isoformat()}),
+        **({} if es_reporte_alumnos else {
+            "maestros_inicio_periodo": MAESTROS_INICIO_PERIODO.date().isoformat(),
+            "maestros_version_reporte": MAESTROS_VERSION_REPORTE,
+        }),
         "cursos_oficiales": cursos_oficiales,
         "modalidades": modalidades,
         "total_usuarios_esperados": total_usuarios_esperados,
