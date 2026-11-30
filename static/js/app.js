@@ -11,6 +11,8 @@ const DIVISIONES = [
     { key: "DCS", label: "DCS" },
     { key: "DFIIC", label: "DFIIC" },
     { key: "Otros", label: "Otros" },
+    { key: "POSGRADO", label: "POSGRADO" },
+    { key: "PREPARATORIA", label: "PREPARATORIA" },
     { key: TODAS_DIVISIONES, label: "Todas" },
 ];
 
@@ -66,6 +68,14 @@ function getDivisionKey(value) {
     if (valueNorm === "dcs" || valueNorm.includes("salud")) return "DCS";
 
     return "Otros";
+}
+
+function coincideFiltroDivision(maestro) {
+    if (divisionActiva === TODAS_DIVISIONES) return true;
+    if (divisionActiva === "POSGRADO" || divisionActiva === "PREPARATORIA") {
+        return Array.isArray(maestro.etiquetas) && maestro.etiquetas.includes(divisionActiva);
+    }
+    return getDivisionKey(maestro.division) === divisionActiva;
 }
 
 function getCarreraValue(value) {
@@ -446,6 +456,7 @@ function getMaestrosBase() {
                 correo: usuario.correo || persona?.correo || "",
                 carrera: usuario.carrera || persona?.carrera || "No disponible",
                 division: usuario.division || persona?.division || "No disponible",
+                etiquetas: Array.isArray(usuario.etiquetas) ? usuario.etiquetas : [],
             };
         });
     }
@@ -456,6 +467,7 @@ function getMaestrosBase() {
         correo: persona.correo || "",
         carrera: persona.carrera || "No disponible",
         division: persona.division || "No disponible",
+        etiquetas: Array.isArray(persona.etiquetas) ? persona.etiquetas : [],
     }));
 }
 
@@ -536,7 +548,7 @@ function getCarrerasDisponibles() {
     const carreras = new Map();
 
     getMaestrosBase().forEach((maestro) => {
-        if (divisionActiva !== TODAS_DIVISIONES && getDivisionKey(maestro.division) !== divisionActiva) return;
+        if (!coincideFiltroDivision(maestro)) return;
 
         const carrera = getCarreraValue(maestro.carrera);
         const key = normalize(carrera) || normalize("No disponible");
@@ -577,8 +589,7 @@ function renderCareerFilter() {
 
 function aplicarFiltrosAcademicos(filas) {
     return filas.filter((fila) => {
-        const division = getDivisionKey(fila.division);
-        if (divisionActiva !== TODAS_DIVISIONES && division !== divisionActiva) return false;
+        if (!coincideFiltroDivision(fila)) return false;
 
         const carrera = normalize(getCarreraValue(fila.carrera));
         if (carreraActiva !== TODAS_CARRERAS && carrera !== carreraActiva) return false;
@@ -604,6 +615,7 @@ function crearFila(maestro, curso) {
         nombre: maestro.nombre || "Sin nombre",
         carrera: getCarreraValue(registro?.carrera || maestro.carrera),
         division: registro?.division || maestro.division || "No disponible",
+        etiquetas: maestro.etiquetas || [],
         actualizacion: completado ? formatFecha(fecha) : "Pendiente",
         modalidad: completado ? registro.modalidad : "Pendiente",
         estado: completado ? (registro.es_revalidacion ? "Revalidado" : "Completado") : "Pendiente",

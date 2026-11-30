@@ -1026,21 +1026,45 @@ def migrar_csv_a_mysql(reiniciar: bool = True) -> dict[str, int]:
 
 
 
-def leer_usuarios_reporte_mysql(tipo: str) -> list[dict[str, str]]:
+def leer_usuarios_reporte_mysql(tipo: str) -> list[dict[str, Any]]:
     engine = crear_engine_mysql()
     tipo = limpiar(tipo).lower()
+    etiquetas_por_persona: dict[str, set[str]] = {}
     with engine.begin() as conexion:
         inicializar_mysql(conexion)
         filas = ejecutar(
             conexion,
             """
-            SELECT id_externo, nombre, correo, carrera, division, materia_linea
+            SELECT persona_key, id_externo, nombre, correo, carrera, division, materia_linea
             FROM usuarios_base
             WHERE tipo = :tipo
             ORDER BY nombre
             """,
             {"tipo": tipo},
         ).mappings().all()
+
+        # Solo maestros. En entornos locales sin esta tabla, conservar el padrón.
+        if tipo == "maestro":
+            existe_tabla = ejecutar(
+                conexion,
+                """
+                SELECT COUNT(*) FROM information_schema.TABLES
+                WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'etiquetas_maestros'
+                """,
+            ).scalar_one()
+            if existe_tabla:
+                etiquetas = ejecutar(
+                    conexion,
+                    """
+                    SELECT DISTINCT e.persona_key, e.etiqueta
+                    FROM etiquetas_maestros e
+                    INNER JOIN usuarios_base u ON u.persona_key = e.persona_key
+                    WHERE u.tipo = 'maestro'
+                      AND e.etiqueta IN ('POSGRADO', 'PREPARATORIA')
+                    """,
+                ).mappings().all()
+                for etiqueta in etiquetas:
+                    etiquetas_por_persona.setdefault(etiqueta["persona_key"], set()).add(etiqueta["etiqueta"])
 
     return [
         {
@@ -1051,6 +1075,8 @@ def leer_usuarios_reporte_mysql(tipo: str) -> list[dict[str, str]]:
             "division": limpiar(fila["division"]) or "No disponible",
             "ml": "1" if fila["materia_linea"] else "0",
             "materia_linea": bool(fila["materia_linea"]),
+            **({"etiquetas": sorted(etiquetas_por_persona.get(fila["persona_key"], set()))}
+               if tipo == "maestro" else {}),
         }
         for fila in filas
         if limpiar(fila["id_externo"]) or limpiar(fila["nombre"]) or limpiar(fila["correo"])
