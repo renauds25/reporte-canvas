@@ -2862,7 +2862,7 @@ def login():
 
         error = "Contraseña incorrecta."
 
-    return render_template("login.html", error=error)
+    return render_template("login.html", error=error, titulo_acceso=(None if session.get("next_url", "").startswith("/alumnos") or session.get("next_url", "").startswith("/api/alumnos/") else "Reporte integral / Administración"))
 
 
 @app.route("/logout", methods=["GET", "POST"])
@@ -2872,6 +2872,11 @@ def logout_report():
 
 
 @app.get("/")
+def portal_reportes():
+    return render_template("portal_reportes.html")
+
+
+@app.get("/maestros/integral")
 @report_login_required
 def index():
     return render_template("index.html", **template_context())
@@ -2915,6 +2920,17 @@ def api_alumnos_datos():
         "capacitaciones": rows,
         "usuarios": users,
     })
+
+
+from reportes_nivel import registrar_reportes_nivel
+
+registrar_reportes_nivel(
+    app,
+    lambda rows, users: build_report(rows, users, cursos_requeridos=6,
+                                     cursos_para_completitud=CURSOS_OFICIALES[:6]),
+    apply_report_update_timestamp,
+    database_url_configurada,
+)
 
 
 @app.post("/api/meet/asistencia")

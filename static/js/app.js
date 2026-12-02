@@ -265,6 +265,7 @@ function getTotalCursosPersonaReportePrincipal(persona) {
 }
 
 function getTotalParticipantesEsperados() {
+    if (document.body.dataset.reportEndpoint) return Number(reporte?.total_usuarios_esperados) || 0;
     return Number(reporte?.total_usuarios_esperados) || Number(reporte?.total_personas) || TOTAL_PARTICIPANTES_FALLBACK;
 }
 
@@ -278,7 +279,13 @@ function detalleAvanceCurso(cantidad) {
 }
 
 async function loadReport() {
-    const response = await fetch("/api/reporte", { cache: "no-store" });
+    const endpoint = document.body.dataset.reportEndpoint || "/api/reporte";
+    const response = await fetch(endpoint, { cache: "no-store" });
+    if (document.body.dataset.reportEndpoint && !response.ok) {
+        if (response.status === 401) { window.location.reload(); return; }
+        $("#ultimaActualizacion").textContent = "Reporte temporalmente no disponible. Intenta nuevamente.";
+        return;
+    }
     reporte = await response.json();
     if (!cursoActivo) cursoActivo = CURSOS_1_Y_2;
     renderReport();
@@ -337,7 +344,8 @@ function renderDivisionTabs() {
     const container = $("#divisionTabs");
     if (!container) return;
 
-    container.innerHTML = DIVISIONES.map(
+    const divisiones = document.body.dataset.reportEndpoint ? DIVISIONES.filter(d => !["POSGRADO", "PREPARATORIA"].includes(d.key)) : DIVISIONES;
+    container.innerHTML = divisiones.map(
         (division) => `
             <button class="tab ${division.key === divisionActiva ? "active" : ""}" data-division="${division.key}">
                 ${division.label}

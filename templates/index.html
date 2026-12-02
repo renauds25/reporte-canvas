@@ -3,20 +3,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Reporte integral de capacitaciones Canvas LMS</title>
+    <title>{{ "Reporte de " ~ titulo_nivel if nivel_reporte else "Reporte integral de capacitaciones Canvas LMS" }}</title>
   <link rel="shortcut icon" href="/static/img/CANVAS.ico" type="image/x-icon">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 </head>
-<body>
+<body{% if nivel_reporte %} data-report-endpoint="{{ endpoint_reporte }}"{% endif %}>
     <header class="hero banner-hero">
         <img class="hero-banner" src="{{ url_for('static', filename='img/banner-reporte-capacitacion.svg') }}" alt="Reporte integral de capacitaciones Canvas LMS">
         <div class="auth-pill">
             <span>Acceso autorizado</span>
-            <a href="{{ url_for('logout_report') }}">Salir</a>
+            {% if nivel_reporte %}
+            <form method="post" action="{{ url_for('logout_nivel', nivel=nivel_reporte) }}"><button class="btn" type="submit">Salir</button></form>
+            {% else %}<a href="{{ url_for('logout_report') }}">Salir</a>{% endif %}
         </div>
     </header>
 
     <main class="container">
+        {% if nivel_reporte %}<section class="section section-title"><h1>Reporte de {{ titulo_nivel }}</h1><a href="{{ url_for('portal_reportes') }}">Cambiar reporte</a></section>{% endif %}
         <section class="section">
             <div class="section-title">
                 <div>
@@ -92,6 +95,6 @@
         </footer>
     </main>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}{% if nivel_reporte %}?v=reportes-nivel-1{% endif %}"></script>
 </body>
 </html>
