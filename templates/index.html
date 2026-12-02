@@ -19,7 +19,7 @@
     </header>
 
     <main class="container">
-        {% if nivel_reporte %}<section class="section section-title"><h1>Reporte de {{ titulo_nivel }}</h1><a href="{{ url_for('portal_reportes') }}">Cambiar reporte</a></section>{% endif %}
+        {% if nivel_reporte %}<section class="section section-title"><h1>Reporte de {{ titulo_nivel }}</h1>{% if nivel_reporte != "licenciatura" %}<a href="{{ url_for('portal_reportes') }}">Cambiar reporte</a>{% endif %}</section>{% endif %}
         <section class="section">
             <div class="section-title">
                 <div>
@@ -58,6 +58,7 @@
                     <p>Se muestran 20 registros por página.</p>
                 </div>
             </div>
+                {% if nivel_reporte not in ["posgrado", "preparatoria"] %}
                 <div class="filter-group">
                     <p class="filter-label">División académica</p>
                     <div id="divisionTabs" class="tabs division-filter-tabs"></div>
@@ -67,6 +68,8 @@
                     <p class="filter-label">Carrera</p>
                     <select id="careerSelect" class="sort-select career-select"></select>
                 </div>
+
+                {% endif %}
 
                 <div class="filter-group">
                     <p class="filter-label">Curso</p>

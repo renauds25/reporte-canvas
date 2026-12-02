@@ -5,13 +5,12 @@
 <link rel="shortcut icon" href="{{ url_for('static', filename='img/CANVAS.ico') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
 <style>
-.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:1.5rem 0}.portal-card{display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;padding:1.5rem}.portal-card h2,.portal-card p{margin:0}.portal-card a{text-decoration:none;margin-top:auto}.portal-other{display:flex;gap:1rem;flex-wrap:wrap}@media(max-width:600px){.portal-grid{grid-template-columns:1fr}}
+.portal-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin:1.5rem 0}.portal-card{display:flex;flex-direction:column;align-items:flex-start;gap:.8rem;padding:1.5rem}.portal-card h2,.portal-card p{margin:0}.portal-card a{text-decoration:none;margin-top:auto}@media(max-width:900px){.portal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.portal-grid{grid-template-columns:1fr}}
 </style></head>
 <body><header class="hero banner-hero"><img class="hero-banner" src="{{ url_for('static', filename='img/banner-reporte-capacitacion.svg') }}" alt="Canvas LMS"></header>
-<main class="container"><section class="section"><h1>Reportes de capacitaciones Canvas LMS</h1><p class="muted">Selecciona tu reporte. Cada nivel tiene su propia contraseña.</p>
+<main class="container"><section class="section"><h1>Reportes de capacitaciones Canvas LMS</h1>
 <div class="portal-grid">
 {% for nivel,titulo in [('licenciatura','Licenciatura'),('posgrado','Posgrado'),('preparatoria','Preparatoria')] %}
 <article class="panel portal-card"><h2>{{ titulo }}</h2><p class="muted">Capacitaciones de docentes de {{ titulo }}.</p><a class="btn" href="{{ url_for('reporte_nivel', nivel=nivel) }}">Acceder a {{ titulo }}</a></article>
 {% endfor %}
-<article class="panel portal-card"><h2>Administración</h2><p class="muted">Reporte integral de maestros. Acceso administrativo.</p><a class="btn" href="{{ url_for('index') }}">Acceder al reporte integral</a></article>
-</div><div class="portal-other"><a href="{{ url_for('alumnos') }}">Reporte de alumnos</a></div></section></main></body></html>
+</div></section></main></body></html>
