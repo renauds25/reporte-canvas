@@ -2,6 +2,9 @@ let reporte = null;
 
 const TODOS_LOS_CURSOS = "__TODOS__";
 const CURSOS_1_Y_2 = "__CANVAS_1_2__";
+const CURSOS_1_2_Y_3 = "__CANVAS_1_2_3__";
+const ES_REPORTE_POSGRADO_PREPARATORIA = ["/api/reportes/posgrado", "/api/reportes/preparatoria"].includes(document.body.dataset.reportEndpoint);
+const CURSO_COMBINADO_INICIAL = ES_REPORTE_POSGRADO_PREPARATORIA ? CURSOS_1_2_Y_3 : CURSOS_1_Y_2;
 const TODAS_DIVISIONES = "__TODAS_DIVISIONES__";
 const TODAS_CARRERAS = "__TODAS_CARRERAS__";
 const DIVISIONES = [
@@ -16,7 +19,7 @@ const DIVISIONES = [
     { key: TODAS_DIVISIONES, label: "Todas" },
 ];
 
-let cursoActivo = CURSOS_1_Y_2;
+let cursoActivo = CURSO_COMBINADO_INICIAL;
 let divisionActiva = TODAS_DIVISIONES;
 let carreraActiva = TODAS_CARRERAS;
 let ordenLista = "az";
@@ -34,7 +37,7 @@ const normalize = (text) =>
         .replace(/[\u0300-\u036f]/g, "")
         .trim();
 
-const pageKey = (curso) => `${curso || CURSOS_1_Y_2}::${divisionActiva}::${carreraActiva}::${ordenLista}`;
+const pageKey = (curso) => `${curso || CURSO_COMBINADO_INICIAL}::${divisionActiva}::${carreraActiva}::${ordenLista}`;
 
 function cleanText(text) {
     const value = String(text || "").trim();
@@ -287,7 +290,7 @@ async function loadReport() {
         return;
     }
     reporte = await response.json();
-    if (!cursoActivo) cursoActivo = CURSOS_1_Y_2;
+    if (!cursoActivo) cursoActivo = CURSO_COMBINADO_INICIAL;
     renderReport();
 }
 
@@ -369,9 +372,13 @@ function getCourseDefinitions() {
     const oficiales = getCursosReportePrincipal();
     const curso1 = oficiales[0];
     const curso2 = oficiales[1];
+    const curso3 = oficiales[2];
+    const combinado = ES_REPORTE_POSGRADO_PREPARATORIA
+        ? (curso1 && curso2 && curso3 ? [{ key: CURSOS_1_2_Y_3, label: "CANVAS 1 + CANVAS 2 + CANVAS 3", cursos: [curso1, curso2, curso3], muestraCurso: true }] : [])
+        : (curso1 && curso2 ? [{ key: CURSOS_1_Y_2, label: "CANVAS 1 + CANVAS 2", cursos: [curso1, curso2], muestraCurso: true }] : []);
 
     return [
-        ...(curso1 && curso2 ? [{ key: CURSOS_1_Y_2, label: "CANVAS 1 + CANVAS 2", cursos: [curso1, curso2], muestraCurso: true }] : []),
+        ...combinado,
         ...(curso1 ? [{ key: curso1, label: "CANVAS 1", cursos: [curso1], muestraCurso: false }] : []),
         ...(curso2 ? [{ key: curso2, label: "CANVAS 2", cursos: [curso2], muestraCurso: false }] : []),
         ...oficiales.slice(2).map((curso, index) => ({
@@ -391,6 +398,7 @@ function getCourseDefinition(cursoKey) {
 function getCursoLabel(curso) {
     if (curso === TODOS_LOS_CURSOS) return "Todos";
     if (curso === CURSOS_1_Y_2) return "CANVAS 1 + CANVAS 2";
+    if (curso === CURSOS_1_2_Y_3) return "CANVAS 1 + CANVAS 2 + CANVAS 3";
 
     const index = getCursosReportePrincipal().indexOf(curso);
     return index >= 0 ? `CANVAS ${index + 1}` : curso;
@@ -680,7 +688,7 @@ function renderModalidadContent() {
     const container = $("#modalidadContent");
     if (!container || !reporte) return;
 
-    const curso = cursoActivo || CURSOS_1_Y_2;
+    const curso = cursoActivo || CURSO_COMBINADO_INICIAL;
     const definition = getCourseDefinition(curso);
     const esTodos = curso === TODOS_LOS_CURSOS;
     const muestraCurso = definition.muestraCurso || esTodos;
@@ -717,7 +725,7 @@ function renderModalidadContent() {
                             <th class="col-division">División</th>
                             <th class="col-actualizacion">Fecha</th>
                             <th class="col-modalidad">Modalidad</th>
-                            <th>Estado</th>
+                            ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : "<th>Estado</th>"}
                         </tr>
                     </thead>
                     <tbody>
@@ -732,7 +740,7 @@ function renderModalidadContent() {
                                         <td class="col-division">${renderDivisionCell(fila.division)}</td>
                                         <td class="col-actualizacion">${fila.completado ? escapeHtml(fila.actualizacion) : `<span class="table-status pending">${escapeHtml(fila.actualizacion)}</span>`}</td>
                                         <td class="col-modalidad">${fila.completado ? escapeHtml(fila.modalidad) : `<span class="table-status pending">${escapeHtml(fila.modalidad)}</span>`}</td>
-                                        <td>${renderEstadoMaestro(fila.estado)}</td>
+                                        ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : `<td>${renderEstadoMaestro(fila.estado)}</td>`}
                                     </tr>
                                 `
                             )
