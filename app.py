@@ -2121,8 +2121,13 @@ def get_report_update_timestamp_item(tipo: str) -> dict[str, Any]:
     return mysql_item if _timestamp_item_datetime(mysql_item) >= _timestamp_item_datetime(local_item) else local_item
 
 
-def apply_report_update_timestamp(tipo: str, reporte: dict[str, Any]) -> dict[str, Any]:
-    item = get_report_update_timestamp_item(tipo)
+def apply_report_update_timestamp(
+    tipo: str,
+    reporte: dict[str, Any],
+    item: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    if item is None:
+        item = get_report_update_timestamp_item(tipo)
     label = clean(item.get("label", ""))
     if not label:
         return reporte
@@ -2212,6 +2217,24 @@ def build_report_for_tipo(tipo: str) -> dict[str, Any]:
     )
 
 
+def maestros_cache_desactualizada(item: dict[str, Any]) -> bool:
+    """True si el indicador de actualización de maestros es posterior a la caché.
+
+    Permite que una alta manual (INSERT + UPDATE de reporte_actualizaciones)
+    se refleje en el integral sin subir MAESTROS_VERSION_REPORTE ni redesplegar.
+    """
+    try:
+        with MAESTROS_REPORT_CACHE_PATH.open("r", encoding="utf-8") as file:
+            generado = parse_datetime_flexible(json.load(file).get("generado_en", ""))
+    except Exception:
+        return False
+
+    indicador = _timestamp_item_datetime(item)
+    ahora = datetime.now(ZoneInfo("America/Mexico_City")).replace(tzinfo=None)
+    # Un indicador en el futuro no debe forzar reconstrucciones en cada visita.
+    return generado != datetime.min and generado < indicador <= ahora
+
+
 def get_report_payload(
     tipo: str = "maestro",
     force_refresh: bool = False,
@@ -2219,11 +2242,13 @@ def get_report_payload(
 ) -> dict[str, Any]:
     if REPORT_CACHE_ENABLED and not force_refresh:
         cached = read_report_cache(tipo)
+        item = get_report_update_timestamp_item(tipo) if cached else None
         if cached and (tipo == "alumno" or (
             cached.get("maestros_inicio_periodo") == MAESTROS_INICIO_PERIODO.date().isoformat()
             and cached.get("maestros_version_reporte") == MAESTROS_VERSION_REPORTE
+            and not maestros_cache_desactualizada(item)
         )):
-            cached = apply_report_update_timestamp(tipo, cached)
+            cached = apply_report_update_timestamp(tipo, cached, item)
             return cached
 
     reporte = build_report_for_tipo(tipo)
