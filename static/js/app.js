@@ -879,7 +879,7 @@ function renderSearchResults() {
                                     <th>Curso</th>
                                     <th>Modalidad</th>
                                     <th>Fecha</th>
-                                    <th>Estado</th>
+                                    ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : "<th>Estado</th>"}
                                 </tr>
                             </thead>
                             <tbody>
@@ -890,11 +890,11 @@ function renderSearchResults() {
                                                 <td>${escapeHtml(curso.curso)}</td>
                                                 <td>${escapeHtml(curso.modalidad)}</td>
                                                 <td>${escapeHtml(formatFecha(curso.fecha_actualizacion))}</td>
-                                                <td>${renderEstadoMaestro(curso.es_revalidacion ? "Revalidado" : "Completado")}</td>
+                                                ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : `<td>${renderEstadoMaestro(curso.es_revalidacion ? "Revalidado" : "Completado")}</td>`}
                                             </tr>
                                         `
                                     )
-                                    .join("") || `<tr><td colspan="4">Sin cursos registrados.</td></tr>`}
+                                    .join("") || `<tr><td colspan="${ES_REPORTE_POSGRADO_PREPARATORIA ? 3 : 4}">Sin cursos registrados.</td></tr>`}
                             </tbody>
                         </table>
                     </div>
