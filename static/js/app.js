@@ -721,8 +721,8 @@ function renderModalidadContent() {
                             ${muestraCurso ? '<th class="col-curso">Curso</th>' : ""}
                             <th class="col-id">ID</th>
                             <th class="col-nombre">Nombre</th>
-                            <th class="col-carrera">Carrera</th>
-                            <th class="col-division">División</th>
+                            ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : '<th class="col-carrera">Carrera</th>'}
+                            ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : '<th class="col-division">División</th>'}
                             <th class="col-actualizacion">Fecha</th>
                             <th class="col-modalidad">Modalidad</th>
                             ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : "<th>Estado</th>"}
@@ -736,8 +736,8 @@ function renderModalidadContent() {
                                         ${muestraCurso ? `<td class="col-curso">${escapeHtml(getCursoLabel(fila.curso))}</td>` : ""}
                                         <td class="col-id">${escapeHtml(fila.id)}</td>
                                         <td class="col-nombre">${escapeHtml(fila.nombre)}</td>
-                                        <td class="col-carrera">${renderCarreraCell(fila.carrera)}</td>
-                                        <td class="col-division">${renderDivisionCell(fila.division)}</td>
+                                        ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : `<td class="col-carrera">${renderCarreraCell(fila.carrera)}</td>`}
+                                        ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : `<td class="col-division">${renderDivisionCell(fila.division)}</td>`}
                                         <td class="col-actualizacion">${fila.completado ? escapeHtml(fila.actualizacion) : `<span class="table-status pending">${escapeHtml(fila.actualizacion)}</span>`}</td>
                                         <td class="col-modalidad">${fila.completado ? escapeHtml(fila.modalidad) : `<span class="table-status pending">${escapeHtml(fila.modalidad)}</span>`}</td>
                                         ${ES_REPORTE_POSGRADO_PREPARATORIA ? "" : `<td>${renderEstadoMaestro(fila.estado)}</td>`}

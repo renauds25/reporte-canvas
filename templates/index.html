@@ -86,8 +86,10 @@
                     <option value="pendientes">Pendientes primero</option>
                     <option value="completados">Completados primero</option>
                     <option value="modalidad">Modalidad</option>
+                    {% if nivel_reporte not in ["posgrado", "preparatoria"] %}
                     <option value="division">División</option>
                     <option value="carrera">Carrera</option>
+                    {% endif %}
                 </select>
             </div>
             <div id="modalidadContent"></div>
@@ -98,6 +100,6 @@
         </footer>
     </main>
 
-    <script src="{{ url_for('static', filename='js/app.js') }}{% if nivel_reporte in ["posgrado", "preparatoria"] %}?v=reportes-nivel-3{% elif nivel_reporte %}?v=reportes-nivel-1{% endif %}"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}{% if nivel_reporte in ["posgrado", "preparatoria"] %}?v=reportes-nivel-4{% elif nivel_reporte %}?v=reportes-nivel-1{% endif %}"></script>
 </body>
 </html>
